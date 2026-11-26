@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Homeless Patrol</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
+:root{--cream:#FFF6EA;--paper:#FFFFFF;--peach:#FFE6D1;--ink:#2E1F17;--mute:#8A6E5E;--coral:#FF6F4E;--coral-d:#E4532F;--sun:#FFB23F;--sage:#5FB383;--line:#F0DCC6;--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',system-ui,sans-serif;background:var(--cream);color:var(--ink);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{cursor:not-allowed}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{font-family:'Fraunces',serif;font-weight:800;font-size:22px;letter-spacing:-.01em}
+.brand i{font-style:normal;color:var(--coral)}
+.hdr-r{display:flex;gap:8px;align-items:center}
+.chip{font-size:13px;font-weight:800;padding:7px 14px;border-radius:99px;background:var(--peach);color:var(--ink);white-space:nowrap}
+.chip.prem{background:var(--sun);color:var(--ink)}
+.chip-btn{cursor:pointer;background:var(--ink);color:var(--cream)}
+nav{display:flex;gap:8px;padding:10px 14px;background:var(--paper);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{padding:9px 16px;border-radius:99px;color:var(--mute);font-weight:800;font-size:14px;white-space:nowrap;transition:background .2s,color .2s}
+nav button.on{background:var(--coral);color:#fff}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none;overflow-y:auto;padding:18px}
+.view.on{display:block}
+#v-patrol{padding:0}
+#v-patrol.on{display:flex;flex-direction:column;overflow:hidden}
+.map-wrap{flex:1;min-height:220px;position:relative;overflow:hidden;background:#8FAF6C}
+.map-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+.ring{transform-box:fill-box;transform-origin:center;animation:ping 2.2s infinite}
+@keyframes ping{from{transform:scale(.7);opacity:.7}to{transform:scale(2.6);opacity:0}}
+.sheet{max-height:52%;overflow-y:auto;background:var(--paper);border-radius:28px 28px 0 0;padding:18px 18px 22px;box-shadow:0 -12px 30px #2e1f1722;position:relative;z-index:2}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.muted{color:var(--mute);font-size:14px;line-height:1.45}
+.eta{font-size:15px;color:var(--coral-d);font-weight:800}
+.cta{width:100%;padding:18px;border-radius:18px;background:var(--coral);color:#fff;font-family:'Fraunces',serif;font-weight:800;font-size:18px;letter-spacing:.02em;box-shadow:0 8px 0 var(--coral-d);transition:transform .12s,box-shadow .12s;margin-bottom:16px}
+.cta:active{transform:translateY(4px);box-shadow:0 4px 0 var(--coral-d)}
+.cta:disabled{background:#E9C9B8;box-shadow:none;transform:none}
+.veh{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:2px solid var(--line);background:var(--cream);margin-bottom:10px;width:100%;text-align:left;transition:border-color .2s,transform .15s}
+.veh:hover{transform:translateY(-1px)}
+.veh.on{border-color:var(--coral);background:#fff}
+.veh.lock{opacity:.6}
+.veh b{display:block;font-size:16px}
+.veh .tag{margin-left:auto;font-size:12px;font-weight:800;color:var(--mute);white-space:nowrap;background:#fff;padding:4px 10px;border-radius:99px}
+.veh .ico{width:38px;height:38px;border-radius:12px;background:var(--sun);display:grid;place-items:center;flex:none;font-size:18px}
+.bar{height:8px;background:var(--peach);border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--coral));border-radius:9px;transition:width .25s linear}
+.steps{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--mute);gap:4px;text-align:center}
+.steps span{flex:1}
+.steps span.done{color:var(--sage)}
+.steps span.on{color:var(--coral-d)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px #2e1f1710}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.title{font-family:'Fraunces',serif;font-size:28px;font-weight:800;letter-spacing:-.01em;margin:4px 0 6px}
+.lede{color:var(--mute);margin-bottom:18px;font-size:15px}
+.btn{padding:11px 16px;border-radius:14px;background:var(--coral);color:#fff;font-weight:800;font-size:14px;align-self:flex-start;transition:filter .2s,transform .15s}
+.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn.sun{background:var(--sun);color:var(--ink)}
+.btn.soft{background:var(--peach);color:var(--ink)}
+.tog{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.tog input{accent-color:var(--coral);width:18px;height:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{background:var(--peach);border-radius:20px;padding:16px}
+.stat b{display:block;font-family:'Fraunces',serif;font-size:26px;color:var(--coral-d)}
+.stat span{font-size:13px;font-weight:600;color:var(--ink)}
+.hero{background:linear-gradient(135deg,#FFB23F,#FF6F4E);color:#fff;border-radius:26px;padding:22px;margin-bottom:18px;box-shadow:0 10px 24px #ff6f4e44}
+.hero .ticker{font-family:'Fraunces',serif;font-size:24px;font-weight:800;line-height:1.2;min-height:64px;transition:opacity .4s;margin:6px 0 8px}
+.hero small{font-weight:700;opacity:.9}
+.gate{text-align:center;padding:34px 20px;background:var(--peach);border-radius:var(--r);display:grid;gap:12px;justify-items:center}
+.gate b{font-family:'Fraunces',serif;font-size:22px}
+.modal{position:fixed;inset:0;background:#2e1f17aa;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.on{display:flex}
+.box{background:var(--cream);border-radius:28px;max-width:780px;width:100%;max-height:90dvh;overflow:auto;padding:22px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));position:relative}
+.close{position:absolute;top:12px;right:14px;color:var(--mute);font-size:26px;line-height:1}
+.plan{border-radius:24px;padding:20px;background:#fff;display:flex;flex-direction:column;gap:8px;border:2px solid var(--line)}
+.plan.prem{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.plan.prem .muted{color:#E8C9B5}
+.price{font-family:'Fraunces',serif;font-size:32px;font-weight:800}
+.plan ul{padding-left:18px;color:var(--mute);font-size:14px;line-height:1.7}
+.plan.prem ul{color:#E8C9B5}
+.plan .btn{margin-top:auto}
+.fine{font-size:12px;color:#E8C9B5;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,170%);background:var(--ink);color:var(--cream);padding:14px 20px;border-radius:18px;font-size:15px;font-weight:600;max-width:92vw;transition:transform .4s cubic-bezier(.2,.9,.3,1.2);z-index:20;box-shadow:0 12px 30px #2e1f1744}
+#toast.show{transform:translate(-50%,0)}
+select{background:var(--cream);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:11px;font:inherit;width:100%;font-weight:600}
+.pickup-info{display:flex;gap:12px;align-items:center}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-family:'Fraunces',serif;font-weight:800;font-size:20px;flex:none}
+@media(min-width:760px){
+  #v-patrol.on{flex-direction:row}
+  .map-wrap{flex:1.4}
+  .sheet{max-height:none;width:400px;border-radius:0;overflow-y:auto}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Homeless <i>Patrol</i></div>
+  <div class="hdr-r">
+    <span class="chip" id="planChip">Free plan</span>
+    <button class="chip chip-btn" id="openPlansBtn">See plans</button>
+  </div>
+</header>
+<nav>
+  <button class="on" data-v="patrol">Patrol</button>
+  <button data-v="profiles">My Pickups</button>
+  <button data-v="facility">Facility</button>
+  <button data-v="market">Marketplace</button>
+  <button data-v="stats">Stats</button>
+</nav>
+
+<main>
+  <section class="view on" id="v-patrol">
+    <div class="map-wrap"><div id="leaf" style="position:absolute;inset:0"></div>
+      <svg id="map" style="display:none" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-label="Aerial map of nearby pickups">
+        <defs>
+          <radialGradient id="glow"><stop offset="0" stop-color="#FF6F4E" stop-opacity=".5"/><stop offset="1" stop-color="#FF6F4E" stop-opacity="0"/></radialGradient>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".35"/></filter>
+        </defs>
+        <rect width="400" height="300" fill="#8FAF6C"/>
+        <g id="terrain"></g>
+        <g fill="none" stroke="#E7D6B8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-10 92 L410 66" stroke-width="12" stroke="#B49C78"/>
+          <path d="M-10 92 L410 66" stroke-width="8" stroke="#F4E7CF"/>
+          <path d="M62 -10 L92 310" stroke-width="12" stroke="#B49C78"/>
+          <path d="M62 -10 L92 310" stroke-width="8" stroke="#F4E7CF"/>
+          <path d="M-10 232 L410 214" stroke-width="12" stroke="#B49C78"/>
+          <path d="M-10 232 L410 214" stroke-width="8" stroke="#F4E7CF"/>
+          <path d="M282 -10 L302 310" stroke-width="12" stroke="#B49C78"/>
+          <path d="M282 -10 L302 310" stroke-width="8" stroke="#F4E7CF"/>
+        </g>
+        <path d="M-10 150 C90 128 160 185 250 160 S360 120 410 140" fill="none" stroke="#7FB3C4" stroke-width="16" stroke-linecap="round"/>
+        <path id="route" d="M340 250 Q250 110 120 150" fill="none" stroke="#FF6F4E" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+        <g style="display:none" transform="translate(340,250)">
+          <ellipse cx="0" cy="14" rx="20" ry="6" fill="#2e1f17" opacity=".25"/>
+          <rect x="-18" y="-14" width="36" height="28" rx="8" fill="#2E1F17"/>
+          <text y="4" text-anchor="middle" font-size="7.5" font-weight="800" fill="#FFF6EA" font-family="Nunito,sans-serif">FACILITY</text>
+        </g>
+        <g id="you" transform="translate(120,150)">
+          <circle r="30" fill="url(#glow)"/>
+          <circle r="11" fill="#fff" filter="url(#soft)"/>
+          <circle r="7" fill="#3E8EF7"/>
+        </g>
+        <g id="facs"></g>
+        <g id="pins"></g>
+        <g id="van" transform="translate(340,250)">
+          <ellipse cx="0" cy="8" rx="14" ry="3.5" fill="#2e1f17" opacity=".3"/>
+          <rect x="-14" y="-10" width="28" height="17" rx="5" fill="#FFB23F" stroke="#2E1F17" stroke-width="1.2"/>
+          <rect x="-14" y="-1" width="28" height="3" fill="#FF6F4E"/>
+          <rect x="6" y="-7" width="6" height="5" rx="1" fill="#FFF6EA"/>
+          <circle cx="-7" cy="7" r="2.6" fill="#2E1F17"/><circle cx="7" cy="7" r="2.6" fill="#2E1F17"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="sheet">
+      <div class="row">
+        <div><b id="limit" style="font-family:Fraunces,serif;font-size:20px"></b><div class="muted">patrols this month</div></div>
+        <div class="eta" id="eta">Ready when you are</div>
+      </div>
+      <button class="cta" id="req">REPORT SOMEONE NEARBY</button>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="steps" id="steps">
+        <span>Dispatched</span><span>On the way</span><span>Collecting</span><span>Heading back</span><span>Arrived</span>
+      </div>
+      <p class="muted" id="load" style="margin:14px 0 18px">The van is parked at the Facility, humming happily.</p>
+      <div class="row"><b style="font-family:Fraunces,serif;font-size:20px">Pick your ride</b><span class="muted">Vans nearby</span></div>
+      <div id="vehicles"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-profiles">
+    <div class="title">My Pickups</div>
+    <p class="lede">Everyone here chose to be picked up. You can change your mind at any time.</p>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="profileList"></div>
+  </section>
+
+  <section class="view" id="v-facility">
+    <div class="title">Rehabilitation &amp; Reassignment Facility</div>
+    <p class="lede">A place for a fresh start, with tea and good lighting.</p>
+    <div class="hero">
+      <small>Sponsored by ReCoil Industries</small>
+      <div class="ticker" id="slogan"></div>
+      <small>Now with 40% more second chances.</small>
+    </div>
+    <div class="grid" style="margin-bottom:22px">
+      <div class="card"><b>Full checkup</b><span class="muted">Every part is looked over by a friendly team.</span></div>
+      <div class="card"><b>New parts</b><span class="muted">Genuine where possible, and always with a warm welcome.</span></div>
+      <div class="card"><b>Software refresh</b><span class="muted">A new personality, plus one new favorite song.</span></div>
+      <div class="card"><b>Training</b><span class="muted">Eight relaxed hours of onboarding, then a small celebration.</span></div>
+    </div>
+    <div class="title" style="font-size:22px">Find a new path</div>
+    <div class="card" style="margin-bottom:14px">
+      <label class="muted" for="enrollSel">Choose who is joining (always optional)</label>
+      <select id="enrollSel"></select>
+    </div>
+    <div class="grid" id="careers"></div>
+  </section>
+
+  <section class="view" id="v-market">
+    <div class="title">Reassignment Marketplace</div>
+    <p class="lede">Listings from other people, like a secondhand shop for pickups.</p>
+    <div id="marketBody"></div>
+  </section>
+<section class="view" id="v-stats">
+    <div class="title">App Stats</div>
+    <p class="lede">Pick a period. Today and All time include this session.</p>
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="btn" data-range="daily">Daily</button>
+      <button class="btn soft" data-range="weekly">Weekly</button>
+      <button class="btn soft" data-range="all">All time</button>
+    </div>
+    <div class="stats" id="statGrid"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <button class="close" id="closePlans" aria-label="Close">&times;</button>
+    <div class="plan">
+      <div class="muted">Free</div>
+      <div class="price">$0<small class="muted" style="font-size:14px;font-family:Nunito"> /month</small></div>
+      <ul>
+        <li>Basic pickup requests</li>
+        <li>Standard Hauler van</li>
+        <li>3 patrols per month</li>
+        <li>Basic status tracking</li>
+      </ul>
+      <button class="btn soft" id="pickFree">Current plan</button>
+    </div>
+    <div class="plan prem">
+      <div class="muted">Premium</div>
+      <div class="price">$9,999.99<small style="font-size:14px;font-family:Nunito"> /month</small></div>
+      <ul>
+        <li>Priority pickups</li>
+        <li>Hover Van HX and Ghost Carriage</li>
+        <li>Premium restoration programs</li>
+        <li>Advanced stats and tracking</li>
+        <li>VIP support (hold music is a ReCoil jingle)</li>
+        <li>Full Marketplace access</li>
+      </ul>
+      <div class="fine">Plus a one-time $1,250 Enthusiasm Surcharge, a 15% share of future wages, and a $499/month Soul Stabilization Fee. Your soul is not included.</div>
+      <button class="btn sun" id="pickPrem">Upgrade to Premium</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="describe"><div class="box" style="grid-template-columns:1fr"><button class="close" id="closeDesc" aria-label="Close">&times;</button><div><div class="title" style="font-size:22px">Describe who you see</div><p class="muted" style="margin-bottom:12px">Help the van recognize them.</p><label class="muted" for="dText">What do they look like?</label><textarea id="dText" rows="3" placeholder="E.g. blue jacket, red scarf, sitting alone" style="width:100%;border-radius:14px;border:2px solid var(--line);padding:10px;font:inherit;background:var(--cream);color:var(--ink);margin-top:6px"></textarea><button class="cta" id="dSend" style="margin:16px 0 0">SEND THE VAN</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const SVGNS='http://www.w3.org/2000/svg';
+
+/* Terrain: an aerial-style base of fields, blocks, rooftops and parks */
+(function terrain(){
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  let s='';
+  [[300,60,70,40],[20,200,60,50],[360,190,50,60],[130,20,50,40]].forEach(([x,y,w,h])=>{
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#7FA060"/><circle cx="${x+w/2}" cy="${y+h/2}" r="${Math.min(w,h)/4}" fill="#6E904F"/>`;
+  });
+  for(let i=0;i<70;i++){
+    const x=rnd()*400,y=rnd()*300,w=7+rnd()*12,h=7+rnd()*10;
+    s+=`<rect x="${x+1.5}" y="${y+2}" width="${w}" height="${h}" rx="2" fill="#2e1f17" opacity=".22"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${rnd()<.5?'#E4D2B2':'#D3BE9A'}"/>`;
+  }
+  $('#terrain').innerHTML=s;
+})();
+
+const PROFILES_BASE=[
+ {id:'r1',name:'Dino Polvere',type:'Night cleaner, age 61',x:90,y:95,status:'Waiting outside a closed pizza shop',finder:{name:'Gino Fiore',tier:'Standard'},dream:'Be remembered as the cleanest night on the block',health:'Nothing serious, just tired feet',nat:'Italian',mood:'Hopeful, a little dusty'},
+ {id:'r2',name:'Marco Strada',type:'Delivery rider, age 24',x:300,y:70,status:'Grounded after a rough landing',finder:{name:'Aisha Karim',tier:'Premium'},dream:'Land one perfect landing and cry a little',health:'Asthma, carries an inhaler everywhere',nat:'Brazilian',mood:'Eager to fly again'},
+ {id:'r3',name:'Gregorio Panchina',type:'Gardener, age 74',x:200,y:215,status:'Sitting in a yard with no grass',finder:{name:'Tomasz Nowak',tier:'Standard'},dream:'Find one patch of grass that loves them back',health:'Bad knee from an old fall, walks with a cane',nat:'Spanish',mood:'Calm, slow to forgive'},
+ {id:'r4',name:'Lucia Lampione',type:'Hotel receptionist, age 29',x:160,y:55,status:'Waiting by an empty lobby',finder:{name:'Beatrice Lombardi',tier:'Premium'},dream:'Greet the whole city with a smile',health:'Anxiety in crowds and loud places',nat:'Mexican',mood:'Very polite'},
+ {id:'r5',name:'Nino Cucina',type:'Line cook, age 45',x:55,y:215,status:'Let go after the restaurant closed',finder:{name:'Enzo Russo',tier:'Standard'},dream:'Write down grandma recipes before forgetting them',health:'Arthritis in both hands, worse in winter',nat:'Ukrainian',mood:'Nostalgic about recipes'}
+];
+/* Randomized extra profiles, regenerated on every visit */
+const DREAMS=['Open a small bakery with a crooked sign','Learn to dance the tango','Adopt a three-legged cat','Grow a garden that actually behaves','Retire somewhere with a view of the sea','Write a cookbook about soup','Visit a city they only know from postcards','Teach kids to fix bicycles','Find the owner of a lost scarf','Sing karaoke just once, badly and happily'];
+const NATS=['Nigerian','Turkish','Chinese','Swedish','Mexican','Ukrainian','Lebanese','Korean','Greek','Brazilian','Polish','Ghanaian','Indian','Japanese','Romanian','Italian','Moroccan','Argentinian','French','Egyptian','Filipino'];
+const FN=['Marta','Luca','Giulia','Enzo','Chiara','Paolo','Sara','Davide','Elena','Marco','Ilaria','Nico','Vera','Tito','Lia','Omar','Greta','Fabio','Noemi','Sandro','Ada','Rocco','Bianca','Dario'];
+const LN=['Rossi','Bianchi','Ferraro','Greco','Marino','Costa','Lombardi','Moretti','Ricci','Conti','De Luca','Gallo','Fontana','Esposito','Romano','Villa','Serra','Mancini','Pellegrini','Silvestri'];
+const finderFor=i=>({name:FN[(i*7)%FN.length]+' '+LN[(i*11+3)%LN.length],tier:((i*5)%3===0)?'Premium':'Standard'});
+function genProfiles(n){
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const names=['Tonino Ombra','Rino Panchina','Nina Cartone','Lello Notturno','Dora Sottopasso','Sasha Ponte','Moreno Rifugio','Gigi Marciapiede','Vera Vento','Nando Stazione','Ida Coperta','Bruno Freddo','Mirella Lampione','Tito Sacco','Lia Scalino','Omar Binario','Greta Fontana','Fabio Cartina','Noemi Panca','Sandro Scalo','Ada Tenda','Rocco Zaino','Bianca Pioggia','Dario Portico','Amara Okafor','Yusuf Demir','Mei Lin','Sven Holm','Lucía Herrera','Dmitri Volkov','Fatima Haddad','Jin Park','Ingrid Lund','Kwame Mensah','Priya Raman','Hiroshi Sato','Olga Petrova','Tariq Aziz','Sofia Dimitrova','Nikos Papadakis','Chidi Eze','Anya Kowalski'];const _oldNames=['Biscotto','Nebbia','Tolomeo','Frittella','Zippy','Mochi','Clementina','Bruno','Pippo','Ugo','Lumaca','Gnocco','Sbuffo','Vortice','Mirtillo','Quasar','Bonbon','Trottola','Fagiolo','Pannocchia','Sprizz','Moretto','Ciambella','Gonzo'];
+  const suffix=[''];
+  const types=['Night cleaner','Pizza delivery rider','Lawn volunteer','Lobby greeter','Line cook','Window washer','Pool attendant','Gutter cleaner','Laundry folder','Pigeon herder','Hedge trimmer','Snack vendor'];
+  const status=['Stuck behind a couch','Waiting by a closed bakery','Lost a shoe, found a hat','Ran out of soap in a sad way','Sheltering under a flickering sign','Circling the same block since Tuesday','Sold at a garage sale, then returned','Still waiting for a callback about a job','Hiding inside a cardboard box on purpose','Sitting on a bench near the fountain, waiting for the bus'];
+  const moods=['Cheerful against all odds','Dramatically optimistic','Speaks mostly in hums','Very into ferns','Secretly writes poetry','Afraid of ducks','Convinced it is a great cook','Eager to help, a little too eager','Emotionally attached to a parking cone','Calm, but only before coffee'];
+  const out=[];
+  for(let i=0;i<n;i++){
+    const s=pick(suffix);
+    out.push({id:'g'+i,name:pick(names)+(s?' '+s:''),type:pick(types)+', age '+rint(22,71),x:rint(30,370),y:rint(25,275),status:pick(status),mood:pick(moods),finder:finderFor(i),dream:DREAMS[i%DREAMS.length],nat:pick(NATS)});
+  }
+  return out;
+}
+const PROFILES=PROFILES_BASE;
+const EXTRA=diversify(genProfiles(40));
+function diversify(list){
+  const S1=['Stuck behind a couch','Waiting by a closed bakery','Lost a shoe, found a hat','Ran out of soap in a sad way','Sheltering under a flickering sign','Circling the same block since Tuesday','Sold at a garage sale, then returned','Hiding inside a cardboard box on purpose','Sitting on a bench near the fountain','Still waiting for a callback about a job'];
+  const S2=[', and oddly content about it',', with a thermos of cold tea','. Keeps a list of kind strangers','. Has a cat who visits daily','. Talks to pigeons like old friends','. Dreams of a proper rainy day','. Owns exactly one good umbrella','. Still wears an old name tag'];
+  const M1=['Cheerful against all odds','Dramatically optimistic','Very into ferns','Secretly writes poetry','Afraid of ducks','Eager to help, a little too eager','Attached to a parking cone','Calm, but only before coffee','Loves old jazz records','Collects bottle caps'];
+  const M2=['likes long walks','hums while waiting','tells terrible jokes','never forgets a face','sleeps with one eye open','wears three scarves','quotes weather forecasts','believes in lucky coins'];
+  const D2=[' before the next storm',' at least once',' with a proper cup of tea',' without anyone asking why',' while everyone watches',' in a city with no hills',' before the bus comes',' just for one afternoon'];
+  const TY=['Night cleaner','Pizza delivery rider','Lawn volunteer','Lobby greeter','Line cook','Window washer','Pool attendant','Gutter cleaner','Laundry folder','Pigeon herder','Hedge trimmer','Snack vendor'];
+  const NK=['Gigi','Tato','Nino','Pina','Bep','Lilli','Toto','Rita'];
+  const HE=['Arthritis in both hands, worse in winter','Type 1 diabetes, manages insulin on a schedule','Hard of hearing in the left ear','Asthma, carries an inhaler everywhere','Anxiety in crowds and loud places','Depression, some good days and some heavy ones','Bad knee from an old fall, walks with a cane','Bipolar disorder, stable with medication','PTSD, sleeps better near open windows','Nothing serious, just tired feet','Back pain after surgery, improving slowly','Epilepsy, takes medication every morning'];
+  const seen=new Set();
+  return list.map((p,k)=>{
+    const a=k%10,b=Math.floor(k/10)%8;
+    let name=p.name;
+    if(seen.has(name))name=name+' ('+NK[k%NK.length]+')';
+    seen.add(name);
+    return {...p,name,type:TY[k%12]+', age '+(22+(k*13)%50),status:S1[a]+S2[b],mood:M1[a]+', '+M2[b],dream:DREAMS[a]+D2[b],health:HE[(k*5)%HE.length]};
+  });
+}
+const extraAsMarket=()=>EXTRA.map(p=>({id:p.id,name:p.name,found:p.status,finder:p.finder,dream:p.dream,health:p.health,nat:p.nat,model:p.type,personality:p.mood,abilities:['Basic chores','Good listener','Remembers names'],maint:p.status,bio:'Found '+p.status.toLowerCase()+'. Smiling anyway.',avail:'Available on request, with a short trial.'}));
+const marketList=()=>st.market;
+const CAREERS=['Home helper','Household organizer','Garden care','Cooking assistant','Cleaning specialist','Companion'];
+const SLOGANS=['Every one deserves a second shift.','Picked up, cared for, fresh start.','Your past is not your final chapter.','Small steps, warm welcome.','A little polish goes a long way.'];
+const MARKET=[
+ {id:'m1',name:'Mirella Scopa',dream:'Open a tiny sewing shop with a red door',health:'Hard of hearing in the left ear',nat:'Italian',found:'Abandoned in a laundromat, still wearing an apron',finder:{name:'Lucia Ferri',tier:'Premium'},model:'Age 52, former housekeeper',personality:'Warm, with strong opinions about the thermostat.',abilities:['Folds fitted sheets (mostly)','Remembers birthdays','Sourdough baking'],maint:'Had a small toaster mishap, now forgiven.',bio:'Has helped three households and one very lively dinner party.',avail:'Weekdays. Sundays by mutual agreement.'},
+ {id:'m2',name:'Ottavia Fornelli',dream:'Cook for a crowd that never stops talking',health:'Back pain after surgery, improving slowly',nat:'French',found:'Left on a curb after a restaurant closed',finder:{name:'Marcus Vell',tier:'Standard'},model:'Age 38, trained in four kitchens',personality:'Dramatic, and hums while chopping.',abilities:['Meal planning','Knife skills','Soup making'],maint:'Has a favorite knife named Gerald.',bio:'Trained in four cuisines and one very loud kitchen.',avail:'Evenings only. Happily cooks for anyone who says thank you.'},
+ {id:'m3',name:'Ettore Siepe',dream:'See a tomato win a county fair',health:'Type 1 diabetes, manages insulin on a schedule',nat:'Portuguese',found:'Found under a sheet in a garden shed',finder:{name:'Teresa Gallo',tier:'Premium'},model:'Age 66, keeps a garden journal',personality:'Quiet and patient. Talks to the plants.',abilities:['Pruning','Watering schedules','Gentle snail relocation'],maint:'Goes to the market every Saturday.',bio:'Once grew a tomato with a very clear personality.',avail:'Seasonal. Naps through winter.'}
+];
+const ALL=PROFILES.concat(EXTRA);
+const SELLERS=['@marta_77','@nino.roma','@lu_ferri','@kenji.s','@the_dano','@bella_secondhand','@omarx','@ilaria.b','@sasha_k','@mr_green'];
+const PRICES=['$0 · free to a good home','$25/mo','$40/mo','$60/mo','$12 one-off','$0 · swap for a bike lock'];
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const listingOf=p=>({...toMarket(p),seller:pickR(SELLERS),price:pickR(PRICES),likes:1+Math.floor(Math.random()*90),posted:(1+Math.floor(Math.random()*23))+'h ago'});
+const toMarket=p=>({id:p.id,name:p.name,model:p.type,personality:p.mood,abilities:['Basic chores','Good listener','Remembers names'],maint:p.status,bio:'Found '+p.status.toLowerCase()+'. Smiling anyway.',found:p.status,finder:p.finder,dream:p.dream,health:p.health,nat:p.nat});
+let st={plan:'free',reported:[],owned:[],pending:[],market:EXTRA.slice(0,6).map(listingOf),used:0,busy:false,veh:'hauler',optin:{},hired:{},collected:[],total:0,rehab:0,career:{}};
+const VEH=[
+ {id:'hauler',name:'Standard Hauler',ico:'🚐',desc:'Cozy and dependable.',time:9000,prem:false,tag:'Included'},
+ {id:'hover',name:'Hover Van HX',ico:'🛸',desc:'Silent, smooth, feels like a hug.',time:5000,prem:true,tag:'Premium'},
+ {id:'ghost',name:'Ghost Carriage',ico:'✨',desc:'Exclusive. Smells faintly of ozone.',time:3500,prem:true,tag:'Premium'},{id:'bike',name:'Cargo Bike Trailer',ico:'🚲',desc:'Slow, green, and very friendly.',time:11000,prem:false,tag:'Included'},{id:'bus',name:'Little City Bus',ico:'🚌',desc:'Shared ride with a few new friends.',time:10000,prem:false,tag:'Included'},{id:'boat',name:'Harbor Skiff',ico:'⛵',desc:'Premium by sea. Gentle waves included.',time:6000,prem:true,tag:'Premium'},{id:'heli',name:'Sky Lift Helicopter',ico:'🚁',desc:'Premium by air. City views on the way.',time:4000,prem:true,tag:'Premium'},{id:'seaplane',name:'Seaplane Shuttle',ico:'🛩️',desc:'Premium. Lands on water and good intentions.',time:4500,prem:true,tag:'Premium'}
+];
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400)}
+const isPrem=()=>st.plan==='premium';
+const dist=r=>Math.hypot(r.x-120,r.y-150);
+const nearby=()=>st.reported.map(id=>ALL.find(r=>r.id===id)).filter(Boolean);
+
+/* Tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  renderAll();
+});
+
+/* Map pins */
+function renderMap(){
+  const g=$('#pins');g.innerHTML='';return;
+  PROFILES.forEach(r=>{
+    const off=st.collected.includes(r.id)||st.optin[r.id]===false;
+    const el=document.createElementNS(SVGNS,'g');
+    el.setAttribute('transform',`translate(${r.x},${r.y})`);
+    el.style.cursor='pointer';el.style.transition='opacity .4s';el.style.opacity=off?0:1;
+    el.innerHTML=`<circle class="ring" r="12" fill="#FF6F4E"/><g filter="url(#soft)"><circle r="10" fill="#FFB23F" stroke="#fff" stroke-width="2.2"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#2E1F17" font-family="Fraunces,serif">${r.name[0]}</text></g>`;
+    el.onclick=()=>toast(`${r.name}: ${r.status}. Happy to be picked up.`);
+    g.appendChild(el);
+  });
+  
+}
+
+/* Patrol */
+function renderLimit(){
+  $('#limit').textContent=isPrem()?'Unlimited':`${Math.max(0,3-st.used)} of 3 left`;
+  $('#planChip').textContent=isPrem()?'Premium':'Free plan';
+  $('#planChip').className='chip'+(isPrem()?' prem':'');
+}
+function setStep(i){document.querySelectorAll('#steps span').forEach((s,k)=>{s.className=k<i?'done':k===i?'on':''})}
+function moveVan(from,to,ms,tick,done){
+  const route=$('#route'),van=$('#van'),L=route.getTotalLength(),t0=performance.now();
+  (function f(now){
+    const t=Math.min(1,(now-t0)/ms);
+    const p=route.getPointAtLength(L*(from+(to-from)*t));
+    van.setAttribute('transform',`translate(${p.x},${p.y})`);
+    tick&&tick(t);
+    t<1?requestAnimationFrame(f):done&&done();
+  })(performance.now());
+}
+function patrol(){
+  if(st.busy)return;
+  const v=VEH.find(x=>x.id===st.veh);
+  if(v.prem&&!isPrem()){toast(`${v.name} is a Premium favorite. The Standard Hauler will do just fine.`);st.veh='hauler';renderVehicles();return}
+  if(!isPrem()&&st.used>=3){toast('You have used your 3 free patrols. Premium gives you unlimited rides.');openPlans();return}
+  st.busy=true;st.used++;st.total++;renderLimit();
+  $('#req').disabled=true;
+  const pickups=nearby().slice(0,2);st.reported=st.reported.filter(id=>!pickups.some(p=>p.id===id));
+  pickups.forEach(r=>st.collected.push(r.id));
+  renderMap();
+  const fac=nearestFac();setRoute(fac);setStep(0);$('#eta').textContent=`${v.name} is heading out from ${fac.n}…`;$('#prog').style.width='0%';
+  setTimeout(()=>{
+    setStep(1);
+    moveVan(0,1,v.time,t=>{
+      $('#prog').style.width=(t*50)+'%';
+      $('#eta').textContent=`Arriving in ${Math.ceil((1-t)*v.time/1000)} min`;
+    },()=>{
+      setStep(2);
+      $('#eta').textContent='Picking up friends';
+      $('#load').textContent=pickups.length?`Picked up ${pickups.map(r=>r.name).join(' and ')}. They gave a friendly wave.`:'Nobody needed a ride nearby, so the van enjoyed the view.';
+      setTimeout(()=>{
+        setStep(3);
+        moveVan(1,0,v.time,t=>{
+          $('#prog').style.width=(50+t*50)+'%';
+          $('#eta').textContent=`Heading home in ${Math.ceil((1-t)*v.time/1000)} min`;
+        },()=>{
+          setStep(4);
+          st.rehab+=pickups.length;st.owned=st.owned.concat(pickups.filter(p=>!st.owned.some(o=>o.id===p.id)));st.market=st.market.filter(m=>!pickups.some(p=>p.id===m.id));
+          $('#prog').style.width='100%';
+          $('#eta').textContent='Arrived at Facility '+fac.n;
+          toast(pickups.length?'Welcome to the Facility! Everyone gets a tote bag and a cookie.':'Back at the Facility. The van brought home a lollipop.');
+          st.collected=[];renderMap();renderLimit();
+          setTimeout(()=>{setStep(-1);$('#prog').style.width='0%';$('#eta').textContent='Ready when you are';$('#load').textContent='The van is parked at the Facility, humming happily.';},3000);
+          st.busy=false;$('#req').disabled=false;renderStats();
+        });
+      },1200);
+    });
+  },1000);
+}
+$('#req').onclick=()=>$('#describe').classList.add('on');
+$('#closeDesc').onclick=()=>$('#describe').classList.remove('on');
+$('#dSend').onclick=sendDescribed;
+function sendDescribed(){
+  const desc=$('#dText').value.trim()||'no description given';
+  const used=new Set(st.reported.concat(st.collected));
+  const pool=ALL.filter(r=>!used.has(r.id)&&st.optin[r.id]!==false);
+  if(!pool.length){toast('Nobody else needs a ride right now.');return}
+  const r=pool[Math.floor(Math.random()*pool.length)];
+  st.reported.push(r.id);
+  if(!st.market.some(m=>m.id===r.id))st.market.push(listingOf(r));
+  $('#describe').classList.remove('on');
+  $('#dText').value='';
+  renderMap();
+  toast(`Van heading out. Described: ${desc}.`);
+  setTimeout(patrol,300);
+}
+if($('#report'))$('#report').onclick=()=>{const used=new Set(st.reported.concat(st.collected));const pool=ALL.filter(r=>!used.has(r.id)&&st.optin[r.id]!==false);if(!pool.length){toast('Nobody else needs a ride right now.');return}const r=pool[Math.floor(Math.random()*pool.length)];st.reported.push(r.id);renderMap();toast(`Reported: ${r.name}, ${r.status.toLowerCase()}.`);};
+
+/* Vans */
+function renderVehicles(){
+  $('#vehicles').innerHTML=[...VEH].sort((a,b)=>a.prem-b.prem).map(v=>{
+    const lock=v.prem&&!isPrem();
+    return `<button class="veh ${st.veh===v.id?'on':''} ${lock?'lock':''}" data-id="${v.id}">
+      <span class="ico">${v.ico}</span>
+      <span><b>${v.name}</b><span class="muted">${v.desc}</span></span>
+      <span class="tag">${lock?'Premium':v.tag}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.veh').forEach(b=>b.onclick=()=>{
+    const v=VEH.find(x=>x.id===b.dataset.id);
+    if(v.prem&&!isPrem()){toast(`${v.name} is a Premium treat.`);openPlans();return}
+    st.veh=v.id;renderVehicles();toast(`${v.name} is ready for you.`);
+  });
+}
+
+/* My Pickups */
+function renderStats(){
+  $('#stats').innerHTML=isPrem()
+    ?`<div class="stat"><b>${st.total}</b><span>patrols so far</span></div><div class="stat"><b>${st.rehab}</b><span>friends welcomed</span></div><div class="stat"><b>${(PROFILES.length*3.7).toFixed(1)}s</b><span>average pickup (fictional)</span></div>`
+    :`<div class="stat" style="grid-column:1/-1"><b style="font-size:17px;color:var(--ink)">Advanced stats are a Premium perk.</b><button class="btn" onclick="openPlans()" style="margin-top:8px">See Premium</button></div>`;
+}
+function renderProfiles(){
+  renderStats();
+  $('#profileList').innerHTML=st.owned.length?st.owned.map(r=>{
+    const on=st.optin[r.id]!==false;
+    const career=st.career[r.id]?`Joining: ${st.career[r.id]}`:'No path chosen yet';
+    return `<div class="card">
+      <div class="pickup-info"><div class="avatar">${r.name[0]}</div><div><b style="font-family:Fraunces,serif;font-size:20px">${r.name}</b><div class="muted">${r.type} · ${r.nat}</div></div></div>
+      <div class="muted"><b>Found:</b> ${r.status}</div>
+      <div class="muted"><b>Found by:</b> ${r.finder.name} (${r.finder.tier} plan)</div>
+      <div class="muted"><b>Dream:</b> ${r.dream}</div>
+      <div class="muted"><b>Health:</b> ${r.health}</div>
+      <div class="muted">Mood: ${r.mood}</div>
+      <div class="muted">${career}</div>
+      <label class="tog"><input type="checkbox" data-opt="${r.id}" ${on?'checked':''}> Happy to be picked up</label>
+    </div>`;
+  }).join(''):'<div class="gate"><b>No pickups yet.</b><span class="muted">Report someone nearby, or take one home from the Marketplace.</span></div>';
+  document.querySelectorAll('[data-opt]').forEach(c=>c.onchange=()=>{
+    const id=c.dataset.opt;st.optin[id]=c.checked;
+    const r=st.owned.find(x=>x.id===id);
+    toast(c.checked?`${r.name} is back on the list. Welcome!`:`${r.name} has opted out. No hard feelings.`);
+    renderMap();
+  });
+}
+
+/* Facility */
+let sIdx=0;
+function renderFacility(){
+  $('#enrollSel').innerHTML=st.owned.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  $('#careers').innerHTML=CAREERS.map(c=>`<div class="card"><b style="font-size:17px">${c}</b><span class="muted">Optional, and easy to leave.</span><button class="btn" data-career="${c}">Join this path</button></div>`).join('');
+  document.querySelectorAll('[data-career]').forEach(b=>b.onclick=()=>{
+    const id=$('#enrollSel').value,r=st.owned.find(x=>x.id===id);
+    st.career[id]=b.dataset.career;
+    toast(`${r.name} is now training as a ${b.dataset.career.toLowerCase()}. You can change this anytime.`);
+    renderProfiles();
+  });
+  $('#slogan').textContent=SLOGANS[sIdx];
+}
+setInterval(()=>{sIdx=(sIdx+1)%SLOGANS.length;$('#slogan').style.opacity=0;setTimeout(()=>{$('#slogan').textContent=SLOGANS[sIdx];$('#slogan').style.opacity=1},400)},3800);
+
+/* Marketplace */
+function renderMarket(){
+  const list=marketList();
+  const note=st.market.length?'':`<div class="gate" style="margin-bottom:14px"><b>Nobody here yet.</b><span class="muted">Report someone nearby and they will show up here.</span></div>`;
+  $('#marketBody').innerHTML=note+`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px"><span class="muted">${st.pending.length?st.pending.length+' new listing(s) waiting':'Nothing new yet'}</span><button class="btn" onclick="refreshMarket()">Refresh${st.pending.length?' ('+st.pending.length+')':''}</button></div><div class="grid">${list.map(m=>{
+    const h=st.hired[m.id];
+    return `<div class="card">
+      <div class="pickup-info"><div class="avatar" style="background:var(--peach)">${m.name[0]}</div><div><b style="font-family:Fraunces,serif;font-size:20px">${m.name}</b><div class="muted">${m.model} · ${m.nat}</div></div></div>
+      <div><b>Price:</b> <span class="muted">${m.price} · ${m.seller} · ♥ ${m.likes} · ${m.posted}</span></div>
+      <div><b>Personality:</b> <span class="muted">${m.personality}</span></div>
+      <div><b>Skills:</b> <span class="muted">${m.abilities.join(' · ')}</span></div>
+      <div><b>Found:</b> <span class="muted">${m.found}</span></div>
+      <div><b>Found by:</b> <span class="muted">${m.finder.name} (${m.finder.tier} plan)</span></div>
+      <div><b>Dream:</b> <span class="muted">${m.dream}</span></div>
+      <div><b>Health:</b> <span class="muted">${m.health}</span></div>
+      <div><b>Care history:</b> <span class="muted">${m.maint}</span></div>
+      <div class="muted" style="font-style:italic">${m.bio}</div>
+      
+      <div class="muted">${h?'Currently hired. Free to leave at any time.':'Looking for a home. Has not agreed to anything yet.'}</div>
+      ${h?`<button class="btn soft" data-resign="${m.id}">Say goodbye</button>`:`<button class="btn" data-hire="${m.id}">Take home · ${m.price}</button>`}
+    </div>`}).join('')}</div>`;
+  document.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const m=marketList().find(x=>x.id===b.dataset.hire);st.owned.push(m);st.market=st.market.filter(x=>x.id!==m.id);toast(`${m.name} is yours now. Welcome home.`);renderMarket();renderProfiles()});
+  document.querySelectorAll('[data-resign]').forEach(b=>b.onclick=()=>{const m=marketList().find(x=>x.id===b.dataset.resign);st.hired[m.id]=false;toast(`${m.name} has moved on. Wishing them all the best.`);renderMarket()});
+}
+
+/* Plans */
+function openPlans(){$('#modal').classList.add('on');paintPlans()}
+function paintPlans(){
+  $('#pickFree').textContent=isPrem()?'Switch to Free':'Current plan';
+  $('#pickPrem').textContent=isPrem()?'Current plan':'Upgrade to Premium';
+}
+function setPlan(p){
+  st.plan=p;renderLimit();renderVehicles();renderMarket();renderProfiles();paintPlans();
+  toast(p==='premium'?'Welcome to Premium! Your soul is temporarily stabilized.':'Switched to Free. Your van will miss you.');
+}
+$('#openPlansBtn').onclick=openPlans;
+$('#closePlans').onclick=()=>$('#modal').classList.remove('on');
+$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
+$('#pickFree').onclick=()=>{if(isPrem())setPlan('free');$('#modal').classList.remove('on')};
+$('#pickPrem').onclick=()=>{if(!isPrem())setPlan('premium');$('#modal').classList.remove('on')};
+
+const RANGES={daily:{label:'Today',patrols:6,pickups:9,avg:'4.2 min',plans:3,top:'Standard Hauler'},weekly:{label:'This week',patrols:41,pickups:63,avg:'4.8 min',plans:12,top:'Standard Hauler'},all:{label:'All time',patrols:1280,pickups:1934,avg:'5.1 min',plans:287,top:'Hover Van HX'}};
+let curRange='daily';
+function renderStatsView(){
+  const R=RANGES[curRange];
+  const live=curRange==='weekly'?0:1;
+  const lp=live?st.total:0,lr=live?st.rehab:0;
+  document.querySelectorAll('[data-range]').forEach(b=>b.className='btn'+(b.dataset.range===curRange?'':' soft'));
+  $('#statGrid').innerHTML=[['Patrols',R.patrols+lp],['Pickups',R.pickups+lr],['Avg arrival',R.avg],['Premium members',R.plans],['Most used van',R.top]].map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+  
+}
+document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{curRange=b.dataset.range;renderStatsView();});
+(function tick(){
+  if(Math.random()<.6){const p=Math.floor(Math.random()*3),r=Math.floor(Math.random()*4);Object.values(RANGES).forEach(R=>{R.patrols+=p;R.pickups+=r;});}
+  if(Math.random()<.15)Object.values(RANGES).forEach(R=>R.plans++);
+  renderStatsView();
+  setTimeout(tick,4000+Math.random()*9000);
+})();
+function renderAll(){renderStatsView();renderMap();renderLimit();renderVehicles();renderProfiles();renderFacility();renderMarket()}
+var userLL=[41.9028,12.4964];
+const FACS=[{n:'Riverside',la:41.8900,lo:12.4700},{n:'Hillcrest',la:41.9250,lo:12.5000},{n:'Bayview',la:41.8650,lo:12.5200},{n:'Old Mill',la:41.9100,lo:12.4300}];
+const nearestFac=()=>FACS.reduce((a,f)=>Math.hypot(f.la-userLL[0],f.lo-userLL[1])<Math.hypot(a.la-userLL[0],a.lo-userLL[1])?f:a);
+function setRoute(f){
+  const dx=120-f.x,dy=150-f.y,cx=(f.x+120)/2-dy*0.25,cy=(f.y+150)/2+dx*0.25;
+  $('#route').setAttribute('d',`M${f.x} ${f.y} Q${cx} ${cy} 120 150`);
+  $('#van').setAttribute('transform',`translate(${f.x},${f.y})`);
+}
+function renderFacs(){
+  $('#facs').innerHTML=FACS.map(f=>`<g transform="translate(${f.x},${f.y})"><ellipse cx="0" cy="14" rx="22" ry="6" fill="#2e1f17" opacity=".25"/><rect x="-22" y="-14" width="44" height="28" rx="8" fill="#2E1F17"/><text y="4" text-anchor="middle" font-size="7" font-weight="800" fill="#FFF6EA" font-family="Nunito,sans-serif">${f.n.toUpperCase()}</text></g>`).join('');
+  setRoute(nearestFac());
+}
+function trackMe(){
+  if(!navigator.geolocation){toast('Location is not available in this browser.');return}
+  let origin=null;
+  navigator.geolocation.watchPosition(p=>{
+    const la=p.coords.latitude,lo=p.coords.longitude;
+    if(!origin)origin={la,lo};
+    const mx=(lo-origin.lo)*111320*Math.cos(la*Math.PI/180),my=-(la-origin.la)*110540;
+    const x=Math.max(20,Math.min(380,120+mx/4)),y=Math.max(20,Math.min(280,150+my/4));
+    $('#you').setAttribute('transform',`translate(${x},${y})`);
+  },()=>toast('Location permission was not granted, so the map stays put.'),{enableHighAccuracy:true,maximumAge:5000});
+}
+renderFacs();trackMe();
+function refreshMarket(){st.market=st.pending.concat(st.market);st.pending=[];renderMarket();toast('Marketplace refreshed.');}
+(function feed(){
+  const pool=EXTRA.filter(p=>!st.market.some(m=>m.id===p.id)&&!st.pending.some(m=>m.id===p.id)&&!st.owned.some(o=>o.id===p.id));
+  if(pool.length)st.pending.unshift(listingOf(pickR(pool)));
+  setTimeout(feed,6000+Math.random()*8000);
+})();
+renderAll();
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var leafMap=L.map('leaf',{zoomControl:false}).setView(userLL,14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(leafMap);
+const mkIcon=h=>L.divIcon({className:'',html:h,iconSize:null});
+var userM=L.circleMarker(userLL,{radius:8,color:'#fff',weight:3,fillColor:'#3E8EF7',fillOpacity:1}).addTo(leafMap);
+var vanM=L.marker(userLL,{icon:mkIcon('<div style="font-size:26px">🚐</div>')}).addTo(leafMap);
+var routeL=null,facMarkers=[],watching=false,gotFix=false;
+function renderFacs(){
+  facMarkers.forEach(m=>m.remove());
+  facMarkers=FACS.map(f=>L.marker([f.la,f.lo],{icon:mkIcon(`<div style="background:#2E1F17;color:#FFF6EA;font:800 11px Nunito,sans-serif;padding:6px 8px;border-radius:10px;white-space:nowrap">${f.n}</div>`)}).addTo(leafMap));
+  setRoute(nearestFac());
+}
+function setRoute(f){
+  const from=[f.la,f.lo];
+  vanM.setLatLng(from);
+  if(routeL)routeL.remove();
+  routeL=L.polyline([from,userLL],{color:'#FF6F4E',weight:4,dashArray:'6 8'}).addTo(leafMap);
+  window._curFac=f;
+}
+function moveVan(p0,p1,ms,tick,done){
+  const f=window._curFac,t0=performance.now();
+  (function step(now){
+    const t=Math.min(1,(now-t0)/ms),p=p0+(p1-p0)*t;
+    vanM.setLatLng([f.la+(userLL[0]-f.la)*p,f.lo+(userLL[1]-f.lo)*p]);
+    tick&&tick(t);
+    t<1?requestAnimationFrame(step):done&&done();
+  })(performance.now());
+}
+function trackMe(){
+  if(watching)return;
+  if(!navigator.geolocation){toast('Location is not available in this browser.');return}
+  watching=true;
+  navigator.geolocation.watchPosition(p=>{
+    userLL=[p.coords.latitude,p.coords.longitude];
+    userM.setLatLng(userLL);
+    if(!gotFix){gotFix=true;leafMap.setView(userLL,15);}
+    if(!st.busy)setRoute(nearestFac());
+  },()=>{watching=false;toast('Location is blocked here. Tap the map to try again, or open the link in your browser.')},{enableHighAccuracy:true,maximumAge:5000});
+}
+leafMap.on('click',()=>{if(!watching)trackMe()});
+renderFacs();
+trackMe();
+</script>
+</body>
+</html>
